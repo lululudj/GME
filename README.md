@@ -12,16 +12,16 @@ GME measures out-of-core inference on consumer hardware. It tracks how long you 
 
 ## Download the research tools
 
-[v0.1.0 preview](https://github.com/lululudj/GME/releases/tag/v0.1.0) · [Release notes](CHANGELOG.md) · [MIT license](LICENSE) · [Third-party notices](THIRD_PARTY.md)
+[v0.1.1 preview](https://github.com/lululudj/GME/releases/tag/v0.1.1) · [Release notes](CHANGELOG.md) · [MIT license](LICENSE) · [Third-party notices](THIRD_PARTY.md)
 
-Extract `gme-0.1.0.zip` and run `python gme.py` in its folder. The toolkit reproduces the statistics and converts single raw rows. The Linux/amd64 image runs the same analysis offline. Load the image archive from the release or pull it from [GHCR](https://github.com/users/lululudj/packages/container/package/gme).
+Extract `gme-0.1.1.zip` and run `python gme.py` in its folder. The toolkit reproduces the statistics and converts single raw rows. The Linux/amd64 image runs the same analysis offline. Load the image archive from the release or pull it from [GHCR](https://github.com/users/lululudj/packages/container/package/gme).
 
 ~~~sh
-docker pull ghcr.io/lululudj/gme:0.1.0
-docker run --rm --network none ghcr.io/lululudj/gme:0.1.0
+docker pull ghcr.io/lululudj/gme:0.1.1
+docker run --rm --network none ghcr.io/lululudj/gme:0.1.1
 ~~~
 
-For offline installation, replace the pull with `docker load -i gme-0.1.0-linux-amd64.tar.gz`. For a single study, append `embedding` or `helix` to the run command. See [conversion and verification](CHANGELOG.md) for the raw row format and SHA-256 checks.
+For offline installation, replace the pull with `docker load -i gme-0.1.1-linux-amd64.tar.gz`. For a single study, append `embedding` or `helix` to the run command. See [conversion and verification](CHANGELOG.md) for the raw row format and SHA-256 checks.
 
 ## Check the numbers in under a minute
 
@@ -69,17 +69,29 @@ The [GME 6.0 pilot](benchmarks/CHALLENGE.en.md) found 2.567 tok/s with exact cac
 
 The prototype targets a 43-layer configuration with 256 routed experts and six selections per layer. After observing a real route, it uses the gate, up and down matrix addresses to request pages with PrefetchVirtualMemory. Four workers share a queue of up to 24 entries. The operating system may still service page faults during computation.
 
-> [!IMPORTANT]
-> Both modes require matching llama.cpp headers and a modified Windows CPU backend that exports set_expert_callback. Stock runtimes may exit with code 11. The backend patch and Qwen runner are not included.
+### Build and verify from source
 
-In an x64 Native Tools Command Prompt for Visual Studio, with a sibling llama.cpp checkout, run the following from the repository root. Supply your compatible DLLs under runtime and GGUF under models.
+Install Visual Studio 2022 with Desktop development with C++, Git, Python 3.10+, CMake and Ninja on Windows x64. Open an **x64 Native Tools Command Prompt for VS 2022** at the root of a fresh checkout or extracted ZIP.
 
 ~~~bat
-cl /nologo /O2 /EHsc /std:c++17 /utf-8 /DNOMINMAX /I..\llama.cpp\include /I..\llama.cpp\ggml\include src\ds.cpp /Fe:gme.exe
-echo The capital of France is>prompt.txt
-gme.exe "%CD%\runtime" "%CD%\models\deepseek.gguf" 0 < prompt.txt > baseline.txt
-gme.exe "%CD%\runtime" "%CD%\models\deepseek.gguf" 1 < prompt.txt > prefetch.txt
+python tools\build_runtime.py
 ~~~
+
+The [builder](tools/build_runtime.py) downloads a [pinned llama.cpp revision](https://github.com/Helldez/llama.cpp/commit/a2924f4af3d1e822cfc8ded194cc087c5f1b4e01), applies the [observer patch](patches/expert-observer.patch) and compiles the CPU libraries and runner. It stops if runtime already exists.
+
+The [smoke test](tools/smoke.py) creates a temporary one-layer GGUF with 256 experts and six selections. It runs two actual decodes and checks equal gate visit counts, equal output bytes, zero baseline prefetch calls, positive enabled calls and zero API errors. Rerun with `python tools\smoke.py runtime\build\bin`. This checks execution only. Measure out-of-core performance separately.
+
+### Run a compatible GGUF
+
+Supply weights under models with separate gate, up and down expert tensors and single-token routing at layers 0 through 42. Weights and the Qwen runner are external. Both modes use the same CPU backend.
+
+~~~bat
+echo The capital of France is>prompt.txt
+runtime\build\bin\gme.exe "%CD%\runtime\build\bin" "%CD%\models\deepseek.gguf" 0 < prompt.txt > baseline.txt
+runtime\build\bin\gme.exe "%CD%\runtime\build\bin" "%CD%\models\deepseek.gguf" 1 < prompt.txt > prefetch.txt
+~~~
+
+Exit 11 means a missing callback, 12 means no eligible routes or no calls in enabled mode, and 13 means Windows reported prefetch errors. PREFETCH counts API calls. It cannot establish disk reads or residency.
 
 Each input line starts a new request with up to 32 decoding steps. Compare the hexadecimal token pieces on P lines before pooling TIME intervals in milliseconds. DONE marks the request boundary. Divide 1,000 by the arithmetic mean of all intervals to get tokens per second.
 

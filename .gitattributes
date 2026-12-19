@@ -1,0 +1,3 @@
+*.patch text eol=lf whitespace=-blank-at-eol
+src/ds.cpp whitespace=cr-at-eol
+src/reader.h whitespace=cr-at-eol

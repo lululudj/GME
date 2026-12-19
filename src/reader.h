@@ -21,7 +21,7 @@ class Reader {
             {
                 std::unique_lock<std::mutex> guard(lock);
                 ready.wait(guard,[this]{return stop||!pending.empty();});
-                if(stop)return;
+                if(stop && pending.empty())return;
                 pages=pending.front();
                 pending.pop_front();
             }

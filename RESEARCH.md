@@ -19,7 +19,7 @@ Capacity ratio is GGUF size divided by nominal system RAM plus dedicated VRAM. E
 
 The DeepSeek prototype uses a llama.cpp CPU callback on routed expert operations, reads actual expert IDs before matrix multiplication, and submits the gate, up and down weight ranges to a bounded Windows prefetch queue. All expert matrix calculations still run through the original CPU backend.
 
-Build with MSVC against headers matching the modified llama.cpp runtime, then run the executable with the runtime library directory, GGUF path and mode (`0` for baseline or `1` for prefetch). Send the same single-line prompt to both modes. The prototype reports token bytes and decode intervals. The runtime must export `set_expert_callback` from its CPU backend. This source snapshot requires a customized runtime build.
+Build with MSVC against headers matching the modified llama.cpp runtime, then run the executable with the runtime library directory, GGUF path and mode (`0` for baseline or `1` for prefetch). Send the same single-line prompt to both modes. The prototype reports token bytes and decode intervals. The runtime must export `set_expert_callback` from its CPU backend. The [public patch](patches/expert-observer.patch) invokes phase 0 on worker zero before row grouping. The callback return value is ignored. Register once before decoding in a single process with one active context. The [build and test instructions](README.md#build-and-verify-from-source) cover the CPU-only path. Historical hardware and cache conditions must be reproduced separately.
 ## Embedding experiment / 嵌入表实验
 
 [English overview](README.md) · [中文概览](README.zh-CN.md) · [Recorded observations](benchmarks/embedding.json)

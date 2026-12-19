@@ -26,8 +26,9 @@ int dispatch(int phase,ggml_tensor *out){
     int layer=-1;
     if(sscanf(w->name,"blk.%d.",&layer)!=1 || layer<0 || layer>=43)return 0;
     if(!visits[layer] && layer==0)fprintf(stderr,"HOOK %s %lld %lld\n",w->name,ids->ne[0],w->ne[2]);
-    int op=strstr(w->name,"gate")?0:strstr(w->name,"up")?1:2;
-    if(w->ne[2]!=256 || ids->type!=GGML_TYPE_I32 || ids->ne[1]!=1)return 0;
+    int op=strstr(w->name,".ffn_gate_exps.")?0:strstr(w->name,".ffn_up_exps.")?1:
+           strstr(w->name,".ffn_down_exps.")?2:-1;
+    if(op<0 || w->ne[2]!=256 || ids->type!=GGML_TYPE_I32 || ids->ne[1]!=1)return 0;
     auto row=weights[layer];
     bool first=!row[op].base;
     row[op]={(unsigned char*)w->data,w->nb[2]};
@@ -36,7 +37,8 @@ int dispatch(int phase,ggml_tensor *out){
     int step=++visits[layer];
     if(!enabled || !row[1].base || !row[2].base)return 0;
     for(int i=0;i<ids->ne[0];i++){
-        int id=((int*)ids->data)[i];
+        int id;
+        memcpy(&id,(unsigned char*)ids->data+i*ids->nb[0],sizeof id);
         if(id<0 || id>=256 || (last[layer][id] && step-last[layer][id]<4))continue;
         last[layer][id]=step;
         Pages pages;
@@ -48,16 +50,18 @@ int dispatch(int phase,ggml_tensor *out){
     return 0;
 }
 int main(int argc,char**argv){
- if(argc!=4)return 1;
+ if(argc!=4 || (strcmp(argv[3],"0") && strcmp(argv[3],"1")))return 1;
  enabled=atoi(argv[3]);
- if(enabled)reader.start();
  double begin=now();
  SetDllDirectoryA(argv[1]);auto b=LoadLibraryA("ggml-base.dll"),g=LoadLibraryA("ggml.dll"),m=LoadLibraryA("llama.dll");
  BIND(g,ggml_backend_load_all_from_path);ggml_backend_load_all_from_path(argv[1]);
  BIND(b,ggml_backend_tensor_get);BIND(b,ggml_backend_tensor_set);
  BIND(g,ggml_backend_dev_by_type);BIND(b,ggml_backend_dev_buffer_type);
  BIND(m,llama_model_default_params);BIND(m,llama_context_default_params);BIND(m,llama_model_load_from_file);BIND(m,llama_init_from_model);BIND(m,llama_model_get_vocab);BIND(m,llama_tokenize);BIND(m,llama_batch_get_one);BIND(m,llama_decode);BIND(m,llama_get_logits_ith);BIND(m,llama_vocab_n_tokens);BIND(m,llama_token_to_piece);BIND(m,llama_vocab_is_eog);
- auto cpu=GetModuleHandleA("ggml-cpu.dll");auto install=(void(*)(decltype(&dispatch)))GetProcAddress(cpu,"set_expert_callback");if(!install)return 11;install(dispatch);
+ auto cpu=GetModuleHandleA("ggml-cpu.dll");
+ auto install=cpu?(void(*)(decltype(&dispatch)))GetProcAddress(cpu,"set_expert_callback"):nullptr;
+ if(!install){fprintf(stderr,"Missing ggml-cpu.dll export set_expert_callback\n");return 11;}
+ install(dispatch);
  auto mp=llama_model_default_params();mp.n_gpu_layers=99;
  llama_model_tensor_buft_override ov[]={{"blk\\.[0-9]+\\.ffn_(up|down|gate_up|gate)_exps",ggml_backend_dev_buffer_type(ggml_backend_dev_by_type(GGML_BACKEND_DEVICE_TYPE_CPU))},{nullptr,nullptr}};mp.tensor_buft_overrides=ov;
  PROCESS_MEMORY_COUNTERS_EX usage={};
@@ -73,6 +77,7 @@ int main(int argc,char**argv){
  
   char input[32768];
 
+  if(enabled)reader.start();
   puts("CHAT");fflush(stdout);
   while(fgets(input,sizeof input,stdin)){
    if(!strcmp(input,"/quit\n"))break;
@@ -103,5 +108,10 @@ int main(int argc,char**argv){
   }
  reader.finish();
  fprintf(stderr,"VISITS %d %d PREFETCH %d ERR %d\n",visits[0],visits[42],reader.issued.load(),reader.errors.load());
+ if(*std::max_element(visits,visits+43)==0 || (enabled && !reader.issued.load())){
+    fprintf(stderr,"No eligible routes or prefetch calls. Check tensor layout and prompt length.\n");
+    return 12;
+ }
+ if(reader.errors.load())return 13;
  return 0;
 }

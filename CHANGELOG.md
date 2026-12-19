@@ -1,5 +1,13 @@
 # Changelog · 更新记录
 
+## v0.1.1 · Windows CPU prefetch / Windows CPU 预取实验
+
+Extract `gme-0.1.1.zip` and run `python tools\build_runtime.py` from an x64 Native Tools prompt for VS 2022. Install Git, Python 3.10+, CMake and Ninja first. The script fetches pinned llama.cpp sources, applies the included observer patch and compares two real CPU decodes on a generated tiny MoE GGUF. The test checks output bytes and Windows prefetch calls. Large-model throughput requires separate measurements with compatible weights. The Linux image remains an offline analysis tool.
+
+解压 `gme-0.1.1.zip`，在 VS 2022 x64 开发者命令行运行 `python tools\build_runtime.py`。需预装 Git、Python 3.10+、CMake 和 Ninja。脚本联网拉取固定版本的 llama.cpp，应用包内补丁并用自动生成的小型 MoE 模型执行两组 CPU 推理，检查输出字节和预取调用。大模型速度需另备兼容权重实测。Linux 镜像仅用于离线分析。
+
+Verify the ZIP with `sha256sum -c SHA256SUMS --ignore-missing` in the download folder. 在下载目录校验文件后再解压。
+
 ## v0.1.0 · Research preview / 研究预览版
 
 This first public toolkit release brings together two experiments on running mixture-of-experts models beyond local memory capacity. The version numbers 6.0 and 12.0 in the papers and data identify experiments. The software version is 0.1.0.

@@ -1,0 +1,26 @@
+diff --git a/ggml/src/ggml-cpu/ggml-cpu.c b/ggml/src/ggml-cpu/ggml-cpu.c
+index 5a4a9e8..20dbf57 100644
+--- a/ggml/src/ggml-cpu/ggml-cpu.c
++++ b/ggml/src/ggml-cpu/ggml-cpu.c
+@@ -1702,4 +1702,12 @@ static void ggml_compute_forward_mul_mat_id_scale(
+ }
+ 
++// Register once before graph execution. The observer cannot skip any experts.
++typedef int (*gme_observer_t)(int, struct ggml_tensor *);
++static gme_observer_t gme_observer = NULL;
++
++__declspec(dllexport) void set_expert_callback(gme_observer_t callback) {
++    gme_observer = callback;
++}
++
+ static void ggml_compute_forward_mul_mat_id(
+         const struct ggml_compute_params * params,
+@@ -1802,4 +1810,8 @@ static void ggml_compute_forward_mul_mat_id(
+ 
+     if (ith == 0) {
++        if (gme_observer) {
++            (void) gme_observer(0, dst);
++        }
++
+         // initialize matrix_row_counts
+         memset(matrix_row_counts, 0, n_as*sizeof(int64_t));

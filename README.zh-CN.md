@@ -12,16 +12,16 @@ GME 是研究消费级电脑如何运行超容量混合专家模型的实验项�
 
 ## 先复算一遍
 
-[下载 v0.1.0 研究预览版](https://github.com/lululudj/GME/releases/tag/v0.1.0) · [更新记录](CHANGELOG.md) · [MIT 许可](LICENSE) · [第三方声明](THIRD_PARTY.md)
+[下载 v0.1.1 研究预览版](https://github.com/lululudj/GME/releases/tag/v0.1.1) · [更新记录](CHANGELOG.md) · [MIT 许可](LICENSE) · [第三方声明](THIRD_PARTY.md)
 
-解压 `gme-0.1.0.zip`，在目录内运行 `python gme.py`。工具包提供统计复算和单行权重转换。Linux/amd64 用户还可以下载发布页的离线镜像，或从 [GHCR](https://github.com/users/lululudj/packages/container/package/gme) 拉取镜像。
+解压 `gme-0.1.1.zip`，在目录内运行 `python gme.py`。工具包提供统计复算和单行权重转换。Linux/amd64 用户还可以下载发布页的离线镜像，或从 [GHCR](https://github.com/users/lululudj/packages/container/package/gme) 拉取镜像。
 
 ```sh
-docker pull ghcr.io/lululudj/gme:0.1.0
-docker run --rm --network none ghcr.io/lululudj/gme:0.1.0
+docker pull ghcr.io/lululudj/gme:0.1.1
+docker run --rm --network none ghcr.io/lululudj/gme:0.1.1
 ```
 
-离线安装时，用 `docker load -i gme-0.1.0-linux-amd64.tar.gz` 替换第一条命令。在运行命令后加 `embedding` 或 `helix` 可单独复算一项。原始行转换和 SHA-256 校验方法见[更新记录](CHANGELOG.md)。
+离线安装时，用 `docker load -i gme-0.1.1-linux-amd64.tar.gz` 替换第一条命令。在运行命令后加 `embedding` 或 `helix` 可单独复算一项。原始行转换和 SHA-256 校验方法见[更新记录](CHANGELOG.md)。
 
 在仓库根目录用 Python 3.10 或以上版本运行以下命令。只需标准库，无需模型或 GPU。
 
@@ -94,26 +94,29 @@ GME 是一个面向消费级电脑的 MoE 推理实验。模型每层选出专�
 
 ## 运行 DeepSeek 原型
 
-> [!IMPORTANT]
-> 当前仓库提供 DeepSeek 预取原型和两类模型的汇总数据。编译与运行需要自行准备匹配的 llama.cpp 头文件、带专家回调的 Windows 运行库和兼容的 GGUF 权重。自定义后端补丁与 Qwen 测试程序尚未包含在仓库中。
+### 1. 从源码构建并验证
 
-### 1. 编译
+在 Windows x64 上安装 VS 2022 的 C++ 桌面开发工具、Git、Python 3.10+、CMake 和 Ninja。在全新解压的项目根目录打开 **x64 Native Tools Command Prompt for VS 2022**。
 
-在仓库根目录打开 **x64 Native Tools Command Prompt for VS**。以下示例假设匹配的 llama.cpp 源码位于同级目录。
+~~~bat
+python tools\build_runtime.py
+~~~
 
-```bat
-cl /nologo /O2 /EHsc /std:c++17 /utf-8 /DNOMINMAX /I..\llama.cpp\include /I..\llama.cpp\ggml\include src\ds.cpp /Fe:gme.exe
-```
+[构建脚本](tools/build_runtime.py)联网下载[固定版本的 llama.cpp](https://github.com/Helldez/llama.cpp/commit/a2924f4af3d1e822cfc8ded194cc087c5f1b4e01)，应用[专家回调补丁](patches/expert-observer.patch)，编译 CPU 运行库和程序。已有 runtime 目录时会停止，避免覆盖文件。
 
-### 2. 对比开关预取
+[自测](tools/smoke.py)临时生成一个单层、256 个专家、每次选 6 个的 GGUF，分别关闭和开启预取执行真实解码。只有门控访问次数及输出字节一致、基线零预取、实验组有预取且系统调用无报错才通过。可用 `python tools\smoke.py runtime\build\bin` 重跑。该测试验证执行路径，不衡量超容量加速。
 
-将运行库放入 `runtime`，模型放入 `models`。示例中的文件名可按实际情况修改。两次测试使用同一份权重和输入。
+### 2. 使用自己的 GGUF
 
-```bat
+将兼容权重放入 models。需要独立的 gate、up、down 专家张量，支持第 0 至 42 层的单 token 路由。这个版本未附带权重和 Qwen 测试程序。两组使用同一输入和同一套 CPU 运行库。
+
+~~~bat
 echo The capital of France is>prompt.txt
-gme.exe "%CD%\runtime" "%CD%\models\deepseek.gguf" 0 < prompt.txt > baseline.txt
-gme.exe "%CD%\runtime" "%CD%\models\deepseek.gguf" 1 < prompt.txt > prefetch.txt
-```
+runtime\build\bin\gme.exe "%CD%\runtime\build\bin" "%CD%\models\deepseek.gguf" 0 < prompt.txt > baseline.txt
+runtime\build\bin\gme.exe "%CD%\runtime\build\bin" "%CD%\models\deepseek.gguf" 1 < prompt.txt > prefetch.txt
+~~~
+
+退出码 11 表示缺少回调，12 表示未观察到有效路由或开启后没有预取，13 表示预取调用失败。PREFETCH 统计调用次数，无法证明磁盘读取量或页面已驻留。
 
 两种模式都需要 `ggml-cpu.dll` 导出 `set_expert_callback`。若程序返回退出码 `11`，请检查 CPU 后端的回调导出。
 

@@ -12,6 +12,7 @@ benchmarks/CHALLENGE.md benchmarks/CHALLENGE.en.md benchmarks/capacity.csv
 benchmarks/gain.svg benchmarks/helix_pilot.py benchmarks/embedding.json
 benchmarks/embedding.py src/ds.cpp src/reader.h src/embedding.py
 tests/test_gme.py tests/test_cli.py
+tools/build_runtime.py tools/smoke.py patches/expert-observer.patch
 """.split()
 
 
