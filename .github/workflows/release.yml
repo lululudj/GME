@@ -2,8 +2,6 @@ name: Publish research tools
 on:
   push:
     tags: ['v*']
-    branches: [main]
-    paths: [VERSION]
 
 permissions:
   contents: read
@@ -53,11 +51,7 @@ jobs:
           set -euo pipefail
           version="$(cat VERSION)"
           [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
-          if [[ "$GITHUB_REF_TYPE" == tag ]]; then
-            [[ "$GITHUB_REF_NAME" == "v$version" ]]
-          else
-            [[ "$GITHUB_REF" == refs/heads/main && "$version" == 0.1.1 ]]
-          fi
+          [[ "$GITHUB_REF_NAME" == "v$version" ]]
           [[ "$(grep -m1 '^## ' CHANGELOG.md)" == "## v$version "* ]]
           if gh release view "v$version" >/dev/null 2>&1; then
             echo "This release already exists. Use a new version."
