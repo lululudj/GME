@@ -36,3 +36,11 @@ One row per gap after the first token. Hash a public benchmark's generated token
 - Omit model weights, private prompts, raw logs, credentials, usernames, hostnames, device identifiers, network addresses and absolute paths. Inspect the staged diff manually.
 - 给出最小可复现案例，实测与模拟分开，保留负面结果。
 - 不上传模型权重、私人对话、原始日志、凭据、用户名、设备名、设备标识、网络地址或绝对路径。提交前手工复查差异。
+
+## Release checklist / 发布检查
+
+1. Update `VERSION` to a numeric version such as `0.1.1`. Add a matching first section in `CHANGELOG.md` headed `## v0.1.1 · Research preview / 研究预览版`. Update download links in both READMEs.
+2. Run the checks above and `python tools/bundle.py`. Inspect the archive contents before publishing. Confirm the release commit has passed CI.
+3. A maintainer can push the matching `vX.Y.Z` tag to trigger [the release workflow](.github/workflows/release.yml). It tests the ZIP, compares container output with the Python tools, pushes a versioned GHCR image and creates a prerelease. Use a new version for corrections.
+
+更新版本号、更新记录首节以及双语下载链接。运行本地测试和打包命令，检查 ZIP 内容并确认 CI 通过。维护者推送与版本号匹配的标签后，工作流会检查 ZIP、比对镜像和 Python 工具的输出、推送带版本号的镜像，并创建预发布版本。修正已发布的内容时使用新版本号。

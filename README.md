@@ -17,11 +17,11 @@ GME measures out-of-core inference on consumer hardware. It tracks how long you 
 Extract `gme-0.1.0.zip` and run `python gme.py` in its folder. The toolkit reproduces the statistics and converts single raw rows. The Linux/amd64 image runs the same analysis offline. Load the image archive from the release or pull it from [GHCR](https://github.com/users/lululudj/packages/container/package/gme).
 
 ~~~sh
-docker load -i gme-0.1.0-linux-amd64.tar.gz
+docker pull ghcr.io/lululudj/gme:0.1.0
 docker run --rm --network none ghcr.io/lululudj/gme:0.1.0
 ~~~
 
-For a single study, append `embedding` or `helix` to the command. See [conversion and verification](CHANGELOG.md) for the raw row format and SHA-256 checks.
+For offline installation, replace the pull with `docker load -i gme-0.1.0-linux-amd64.tar.gz`. For a single study, append `embedding` or `helix` to the run command. See [conversion and verification](CHANGELOG.md) for the raw row format and SHA-256 checks.
 
 ## Check the numbers in under a minute
 
