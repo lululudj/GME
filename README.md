@@ -10,6 +10,19 @@
 
 GME measures out-of-core inference on consumer hardware. It tracks how long you wait for the first token, how fast subsequent tokens arrive, and what happens to output quality. In one experiment we saved **42.92 GiB** of storage and still saw **2.10% lower** decode throughput.
 
+## Download the research tools
+
+[v0.1.0 preview](https://github.com/lululudj/GME/releases/tag/v0.1.0) · [Release notes](CHANGELOG.md) · [MIT license](LICENSE) · [Third-party notices](THIRD_PARTY.md)
+
+Extract `gme-0.1.0.zip` and run `python gme.py` in its folder. The toolkit reproduces the statistics and converts single raw rows. The Linux/amd64 image runs the same analysis offline. Load the image archive from the release or pull it from [GHCR](https://github.com/users/lululudj/packages/container/package/gme).
+
+~~~sh
+docker load -i gme-0.1.0-linux-amd64.tar.gz
+docker run --rm --network none ghcr.io/lululudj/gme:0.1.0
+~~~
+
+For a single study, append `embedding` or `helix` to the command. See [conversion and verification](CHANGELOG.md) for the raw row format and SHA-256 checks.
+
 ## Check the numbers in under a minute
 
 From the repository root, use Python 3.10+ with the standard library. You can run all three commands without a GPU or model weights.

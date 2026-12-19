@@ -12,6 +12,17 @@ GME 是研究消费级电脑如何运行超容量混合专家模型的实验项�
 
 ## 先复算一遍
 
+[下载 v0.1.0 研究预览版](https://github.com/lululudj/GME/releases/tag/v0.1.0) · [更新记录](CHANGELOG.md) · [MIT 许可](LICENSE) · [第三方声明](THIRD_PARTY.md)
+
+解压 `gme-0.1.0.zip`，在目录内运行 `python gme.py`。工具包提供统计复算和单行权重转换。Linux/amd64 用户还可以下载发布页的离线镜像，或从 [GHCR](https://github.com/users/lululudj/packages/container/package/gme) 拉取镜像。
+
+```sh
+docker load -i gme-0.1.0-linux-amd64.tar.gz
+docker run --rm --network none ghcr.io/lululudj/gme:0.1.0
+```
+
+在运行命令后加 `embedding` 或 `helix` 可单独复算一项。原始行转换和 SHA-256 校验方法见[更新记录](CHANGELOG.md)。
+
 在仓库根目录用 Python 3.10 或以上版本运行以下命令。只需标准库，无需模型或 GPU。
 
 ```sh

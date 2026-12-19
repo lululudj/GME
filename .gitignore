@@ -16,3 +16,5 @@ __pycache__/
 /prompt.txt
 /baseline.txt
 /prefetch.txt
+/dist/
+*.raw

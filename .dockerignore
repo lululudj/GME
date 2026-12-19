@@ -1,0 +1,11 @@
+**
+!gme.py
+!VERSION
+!LICENSE
+!THIRD_PARTY.md
+!src/
+!src/embedding.py
+!benchmarks/
+!benchmarks/embedding.py
+!benchmarks/embedding.json
+!benchmarks/helix_pilot.py

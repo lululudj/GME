@@ -1,0 +1,84 @@
+name: Publish research tools
+on:
+  push:
+    branches: [main]
+    tags: ['v*']
+    paths: ['VERSION']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: gme-release
+  cancel-in-progress: false
+
+jobs:
+  release:
+    if: >-
+      github.ref_type == 'tag' ||
+      (github.event_name == 'push' && github.ref == 'refs/heads/main' &&
+       github.event.before == 'd607b7c1f80244ef4debe585d059d2c7fbc38f92')
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: write
+      packages: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Verify release identity
+        run: |
+          set -euo pipefail
+          version="$(cat VERSION)"
+          [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          if [[ "$GITHUB_REF_TYPE" == tag ]]; then
+            [[ "$GITHUB_REF_NAME" == "v$version" ]]
+          else
+            [[ "$version" == 0.1.0 ]]
+          fi
+          echo "TAG=v$version" >> "$GITHUB_ENV"
+          echo "NAME=gme-$version" >> "$GITHUB_ENV"
+          echo "IMAGE=ghcr.io/${GITHUB_REPOSITORY,,}:$version" >> "$GITHUB_ENV"
+      - name: Validate the portable bundle
+        run: |
+          set -euo pipefail
+          python -m unittest discover -s tests -v
+          python tools/bundle.py
+          unzip -q "dist/$NAME.zip" -d "$RUNNER_TEMP"
+          cd "$RUNNER_TEMP/$NAME"
+          python -m unittest discover -s tests -v
+          python gme.py > "$RUNNER_TEMP/expected"
+          cat "$RUNNER_TEMP/expected"
+      - name: Build and compare the offline image
+        run: |
+          set -euo pipefail
+          docker build --label "org.opencontainers.image.version=${TAG#v}" --label "org.opencontainers.image.revision=$GITHUB_SHA" -t "$IMAGE" .
+          docker run --rm --read-only --network none "$IMAGE" > "$RUNNER_TEMP/actual"
+          diff -u "$RUNNER_TEMP/expected" "$RUNNER_TEMP/actual"
+          docker save "$IMAGE" | gzip -n > "dist/$NAME-linux-amd64.tar.gz"
+          cd dist
+          sha256sum *.zip *.tar.gz > SHA256SUMS
+          sha256sum -c SHA256SUMS
+      - name: Publish versioned GHCR image
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          echo "$GH_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+          trap 'docker logout ghcr.io' EXIT
+          docker push "$IMAGE"
+          docker pull "$IMAGE"
+      - name: Publish GitHub Release with checksums
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          awk '/^## /{if (seen) exit; seen=1; next} seen' CHANGELOG.md > "$RUNNER_TEMP/notes.md"
+          test -s "$RUNNER_TEMP/notes.md"
+          gh release create "$TAG" dist/* --target "$GITHUB_SHA" --prerelease \
+            --title "GME $TAG · Research preview / 研究预览版" --notes-file "$RUNNER_TEMP/notes.md"
