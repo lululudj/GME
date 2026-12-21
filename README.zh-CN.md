@@ -10,6 +10,10 @@
 
 GME 是研究消费级电脑如何运行超容量混合专家模型的实验项目。我们把模型文件大小、首词等待、连续生成速度和回答质量分开测量。一次真实实验中，嵌入表减少了 **42.92 GiB**，解码速度却下降了 **2.10%**。
 
+### [GME 30.0 实验记录 · 首状态预测与错误恢复](benchmarks/gme30/README.zh-CN.md)
+
+小模型在专家缓存预热后达到 **102.02 t/s**，但独立答题 **0/24** 通过。我们保留了五组对照的[匿名逐题记录](benchmarks/gme30/trials.csv)，可用 `python benchmarks/gme30/verify.py` 复算。这个速度不能代表完整 DeepSeek。
+
 ## 先复算一遍
 
 [下载 v0.1.1 研究预览版](https://github.com/lululudj/GME/releases/tag/v0.1.1) · [更新记录](CHANGELOG.md) · [MIT 许可](LICENSE) · [第三方声明](THIRD_PARTY.md)

@@ -10,6 +10,10 @@
 
 GME measures out-of-core inference on consumer hardware. It tracks how long you wait for the first token, how fast subsequent tokens arrive, and what happens to output quality. In one experiment we saved **42.92 GiB** of storage and still saw **2.10% lower** decode throughput.
 
+### [GME 30.0 research · First-state prediction and error recovery](benchmarks/gme30/README.md)
+
+The student generated **102.02 tokens/s** with warm expert caches and passed **0/24** questions. This is a student throughput measurement, not a full DeepSeek speedup. Recalculate the five arms from [anonymous trials](benchmarks/gme30/trials.csv) with `python benchmarks/gme30/verify.py`.
+
 ## Download the research tools
 
 [v0.1.1 preview](https://github.com/lululudj/GME/releases/tag/v0.1.1) · [Release notes](CHANGELOG.md) · [MIT license](LICENSE) · [Third-party notices](THIRD_PARTY.md)
